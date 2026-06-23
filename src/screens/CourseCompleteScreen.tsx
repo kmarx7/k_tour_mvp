@@ -46,15 +46,28 @@ export default function CourseCompleteScreen() {
           </View>
         </View>
 
+        {course?.docent && (
+          <View style={styles.docentCard}>
+            <Text style={styles.docentAvatar}>{course.docent.avatar}</Text>
+            <Text style={styles.docentName}>{course.docent.name}의 마지막 인사</Text>
+            <Text style={styles.docentMsg}>
+              "{course.title} 코스를 함께 걸어주어 고맙네. {courseSpots.length}개의 장소에서 만난 이야기들이 당신의 기억에 오래 남기를 바라네."
+            </Text>
+          </View>
+        )}
+
         <View style={styles.notePreview}>
-          <Text style={styles.noteTitle}>📖 나의 여행 노트</Text>
+          <Text style={styles.noteTitle}>📖 AI 요약 여행 노트</Text>
           <View style={styles.noteCard}>
             <Text style={styles.noteText}>
               오늘 나는 {course?.title}을(를) 걸었다.{'\n'}
-              {courseSpots.length}개의 장소를 방문하고,{'\n'}
-              각 장소의 숨은 이야기를 발견했다.{'\n\n'}
-              특히 '{courseSpots[1]?.storyCard?.title}'에 대한{'\n'}
-              질문이 오래 남았다.
+              {courseSpots.length}개의 장소를 방문하고, 각 장소의 숨은 이야기를 발견했다.{'\n\n'}
+              이 코스는 {course?.moods.map((m) => {
+                const labels: Record<string, string> = { calm: '조용한', thoughtful: '생각을 주는', energetic: '활기찬', curious: '호기심을 자극하는', photo: '사진 찍기 좋은' };
+                return labels[m] || m;
+              }).join(', ')} 경험을 제공했다.{'\n\n'}
+              특히 {courseSpots.map((s) => `'${s.storyCard.title}'`).slice(0, 3).join(', ')} 이야기가 인상적이었다.{'\n'}
+              이곳의 기억은 오래도록 남을 것이다.
             </Text>
           </View>
         </View>
@@ -96,6 +109,18 @@ const styles = StyleSheet.create({
   stat: { alignItems: 'center' },
   statNum: { fontSize: 24, fontWeight: '700', color: '#60a5fa' },
   statLabel: { fontSize: 12, color: '#64748b', marginTop: 4 },
+  docentCard: {
+    backgroundColor: '#1e293b',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 20,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  docentAvatar: { fontSize: 40, marginBottom: 8 },
+  docentName: { fontSize: 14, fontWeight: '600', color: '#f1f5f9', marginBottom: 8 },
+  docentMsg: { fontSize: 13, lineHeight: 20, color: '#94a3b8', textAlign: 'center', fontStyle: 'italic' },
   notePreview: { marginBottom: 20 },
   noteTitle: { fontSize: 16, fontWeight: '600', color: '#f1f5f9', marginBottom: 12 },
   noteCard: {

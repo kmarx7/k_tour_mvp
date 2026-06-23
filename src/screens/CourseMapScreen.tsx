@@ -118,6 +118,12 @@ export default function CourseMapScreen() {
           <Text style={styles.progress}>
             {unlockedIds.length} / {courseSpots.length} 개 장소 방문
           </Text>
+          {course?.docent && (
+            <View style={styles.docentRow}>
+              <Text style={styles.docentAvatar}>{course.docent.avatar}</Text>
+              <Text style={styles.docentInfo}>{course.docent.name} · {course.docent.role}</Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -186,6 +192,9 @@ const styles = StyleSheet.create({
   back: { fontSize: 24, color: '#60a5fa' },
   title: { fontSize: 18, fontWeight: '700', color: '#f1f5f9' },
   progress: { fontSize: 12, color: '#94a3b8', marginTop: 2 },
+  docentRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  docentAvatar: { fontSize: 14 },
+  docentInfo: { fontSize: 11, color: '#64748b' },
   map: { flex: 1 },
   bottomCard: {
     backgroundColor: '#1e293b',

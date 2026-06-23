@@ -1,18 +1,57 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, Image, StyleSheet, SafeAreaView,
-  TouchableOpacity, ScrollView, FlatList, Dimensions,
+  TouchableOpacity, ScrollView, Dimensions,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { spots, courses } from '../data/courses';
-import { RootStackParamList, UserLog, TravelNote } from '../types';
+import { RootStackParamList, UserLog, Mood } from '../types';
 
 const { width } = Dimensions.get('window');
 type Nav = NativeStackNavigationProp<RootStackParamList, 'TravelNote'>;
 type Route = RouteProp<RootStackParamList, 'TravelNote'>;
 const LOGS_KEY = 'user_logs';
+const PROFILE_KEY = 'user_profile';
+
+const MOOD_LABELS: Record<Mood, { label: string; icon: string }> = {
+  calm: { label: '조용히 걷기', icon: '🌿' },
+  thoughtful: { label: '생각이 많을 때', icon: '🤔' },
+  energetic: { label: '활기차게', icon: '⚡' },
+  curious: { label: '호기심 가득', icon: '🔍' },
+  photo: { label: '사진 찍기 좋은', icon: '📷' },
+};
+
+function generateSummary(
+  courseTitle: string,
+  spotsList: { id: string; storyCard: { title: string } }[],
+  logs: UserLog[],
+  moodLabels: string[],
+): string {
+  const visitedCount = spotsList.length;
+  const missionCount = logs.filter((l) => l.missionCompleted).length;
+  const photoCount = logs.reduce((sum, l) => sum + l.photoUris.length, 0);
+  const answerCount = logs.filter((l) => l.questionAnswer).length;
+  const topSpots = spotsList.slice(0, 3).map((s) => s.storyCard.title);
+
+  const parts = [
+    `오늘 나는 ${courseTitle}을(를) 걸었다.`,
+    `총 ${visitedCount}개의 장소를 방문했고, 그중 ${missionCount}개의 미션을 완료했다.`,
+    `${photoCount}장의 사진을 남겼고, ${answerCount}개의 질문에 답했다.`,
+    ``,
+    `이 코스는 ${moodLabels.join(', ')} 경험을 제공했다.`,
+    `특히 ${topSpots.map((t) => `'${t}'`).join(', ')} 이야기가 인상적이었다.`,
+    `각 장소에서 마주한 질문들은 단순한 정보를 넘어,`,
+    `이 도시의 기억과 나의 생각을 연결해주었다.`,
+    ``,
+    answerCount > 0
+      ? `${answerCount}개의 답변을 남겼다. 이 기록들은 나만의 여행 아카이브가 되어간다.`
+      : '다음 여행에서는 질문에 답변을 남겨보는 것은 어떨까?',
+  ];
+
+  return parts.join('\n');
+}
 
 export default function TravelNoteScreen() {
   const nav = useNavigation<Nav>();
@@ -22,16 +61,37 @@ export default function TravelNoteScreen() {
   const courseSpots = spots.filter((s) => s.courseId === courseId);
 
   const [logs, setLogs] = useState<UserLog[]>([]);
+  const [allLogs, setAllLogs] = useState<UserLog[]>([]);
 
   useEffect(() => {
     (async () => {
       const stored = await AsyncStorage.getItem(LOGS_KEY);
       if (stored) {
         const all: UserLog[] = JSON.parse(stored);
+        setAllLogs(all);
         setLogs(all.filter((l) => l.courseId === courseId));
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (logs.length === 0) return;
+    (async () => {
+      const existing = await AsyncStorage.getItem(PROFILE_KEY);
+      const profile = existing ? JSON.parse(existing) : { completedCourseIds: [], totalVisits: 0, preferredMoods: [], lastVisitDate: null };
+      if (!profile.completedCourseIds.includes(courseId)) {
+        profile.completedCourseIds.push(courseId);
+      }
+      profile.totalVisits += 1;
+      profile.lastVisitDate = new Date().toISOString();
+      if (course?.moods) {
+        const currentPrefs = new Set(profile.preferredMoods);
+        course.moods.forEach((m: Mood) => currentPrefs.add(m));
+        profile.preferredMoods = Array.from(currentPrefs);
+      }
+      await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    })();
+  }, [logs]);
 
   const summary = logs
     .filter((l) => l.questionAnswer)
@@ -40,6 +100,13 @@ export default function TravelNoteScreen() {
       return `"${spot?.title || ''}"에서의 질문: "${spot?.question.text}"\n내 답변: "${l.questionAnswer}"`;
     })
     .join('\n\n');
+
+  const moodLabels = course?.moods.map((m) => MOOD_LABELS[m]?.label || m) || [];
+  const aiSummary = generateSummary(course?.title || '', courseSpots, logs, moodLabels);
+  const completedCount = allLogs.reduce((acc, l) => {
+    if (!acc.includes(l.courseId)) acc.push(l.courseId);
+    return acc;
+  }, [] as string[]).length;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -64,14 +131,23 @@ export default function TravelNoteScreen() {
         </View>
 
         <View style={styles.summaryCard}>
-          <Text style={styles.summaryTitle}>오늘의 기록</Text>
-          <Text style={styles.summaryText}>
-            오늘 나는 {course?.title}을(를) 걸었다.{'\n'}
-            총 {courseSpots.length}개의 장소를 방문했고,{'\n'}
-            {logs.filter((l) => l.missionCompleted).length}개의 미션을 완료했으며,{'\n'}
-            {logs.filter((l) => l.photoUris.length > 0).length}장의 사진을 남겼다.{'\n'}
-            {logs.filter((l) => l.questionAnswer).length}개의 질문에 답했다.
-          </Text>
+          <Text style={styles.summaryTitle}>AI 요약 여행 노트</Text>
+          <Text style={styles.summaryText}>{aiSummary}</Text>
+        </View>
+
+        <View style={styles.statsRow}>
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>{completedCount}</Text>
+            <Text style={styles.statLabel}>완료한 코스</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>{logs.length}</Text>
+            <Text style={styles.statLabel}>기록한 장소</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>{logs.filter((l) => l.questionAnswer).length}</Text>
+            <Text style={styles.statLabel}>답변한 질문</Text>
+          </View>
         </View>
 
         {summary ? (
@@ -140,6 +216,10 @@ const styles = StyleSheet.create({
   },
   summaryTitle: { fontSize: 15, fontWeight: '600', color: '#f1f5f9', marginBottom: 8 },
   summaryText: { fontSize: 14, lineHeight: 22, color: '#cbd5e1' },
+  statsRow: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: '#1e293b', borderRadius: 16, padding: 16, marginBottom: 20 },
+  stat: { alignItems: 'center' },
+  statNum: { fontSize: 20, fontWeight: '700', color: '#60a5fa' },
+  statLabel: { fontSize: 11, color: '#64748b', marginTop: 4 },
   answersSection: { marginBottom: 20 },
   sectionTitle: { fontSize: 16, fontWeight: '600', color: '#f1f5f9', marginBottom: 12, marginTop: 8 },
   answersText: { fontSize: 14, lineHeight: 22, color: '#cbd5e1', backgroundColor: '#1e293b', borderRadius: 12, padding: 16 },

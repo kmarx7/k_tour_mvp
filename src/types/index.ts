@@ -1,3 +1,12 @@
+export type Mood = 'calm' | 'thoughtful' | 'energetic' | 'curious' | 'photo';
+
+export interface CharacterDocent {
+  name: string;
+  role: string;
+  avatar: string;
+  intro: string;
+}
+
 export interface Course {
   id: string;
   title: string;
@@ -10,6 +19,8 @@ export interface Course {
   region: string;
   order: number;
   color: string;
+  moods: Mood[];
+  docent: CharacterDocent;
 }
 
 export interface Spot {
@@ -60,6 +71,13 @@ export interface TravelNote {
   logs: UserLog[];
   summary: string;
   createdAt: string;
+}
+
+export interface UserProfile {
+  completedCourseIds: string[];
+  totalVisits: number;
+  preferredMoods: Mood[];
+  lastVisitDate: string | null;
 }
 
 export type RootStackParamList = {

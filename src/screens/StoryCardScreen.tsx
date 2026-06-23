@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { spots } from '../data/courses';
+import { spots, courses } from '../data/courses';
 import { RootStackParamList } from '../types';
 
 const { width } = Dimensions.get('window');
@@ -17,6 +17,7 @@ export default function StoryCardScreen() {
   const route = useRoute<Route>();
   const { courseId, spotId } = route.params;
   const spot = spots.find((s) => s.id === spotId);
+  const course = courses.find((c) => c.id === courseId);
 
   if (!spot) {
     return (
@@ -35,11 +36,19 @@ export default function StoryCardScreen() {
         <Image source={{ uri: spot.storyCard.imageUrl }} style={styles.image} />
         <View style={styles.body}>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>
-              {spot.courseId === 'course-a' ? '문래창작촌' : '영등포 근현대사'}
-            </Text>
+            <Text style={styles.badgeText}>{course?.title}</Text>
             <Text style={styles.badgeText}>  ·  {spot.order}번째 장소</Text>
           </View>
+          {course?.docent && (
+            <View style={styles.docentBox}>
+              <Text style={styles.docentAvatar}>{course.docent.avatar}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.docentName}>{course.docent.name}</Text>
+                <Text style={styles.docentRole}>{course.docent.role}</Text>
+                <Text style={styles.docentIntro}>{course.docent.intro}</Text>
+              </View>
+            </View>
+          )}
           <Text style={styles.title}>{spot.storyCard.title}</Text>
           <Text style={styles.spotName}>{spot.title}</Text>
           <View style={styles.divider} />
@@ -86,6 +95,20 @@ const styles = StyleSheet.create({
   body: { padding: 24 },
   badge: { flexDirection: 'row', marginBottom: 12 },
   badgeText: { fontSize: 12, color: '#60a5fa', fontWeight: '600' },
+  docentBox: {
+    flexDirection: 'row',
+    backgroundColor: '#1e293b',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+    borderLeftWidth: 2,
+    borderLeftColor: '#60a5fa',
+  },
+  docentAvatar: { fontSize: 28 },
+  docentName: { fontSize: 13, fontWeight: '600', color: '#f1f5f9' },
+  docentRole: { fontSize: 11, color: '#64748b' },
+  docentIntro: { fontSize: 12, color: '#94a3b8', marginTop: 4, lineHeight: 17 },
   title: { fontSize: 22, fontWeight: '700', color: '#f1f5f9' },
   spotName: { fontSize: 14, color: '#94a3b8', marginTop: 4 },
   divider: { height: 1, backgroundColor: '#334155', marginVertical: 16 },
