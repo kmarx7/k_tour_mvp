@@ -1,17 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView, TouchableOpacity,
-  Dimensions, Alert,
+  Platform, Alert,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { spots, courses } from '../data/courses';
-import { RootStackParamList, Spot } from '../types';
+import { RootStackParamList } from '../types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import MapViewWrapper from '../components/MapViewWrapper';
 
-const { width, height } = Dimensions.get('window');
 type Nav = NativeStackNavigationProp<RootStackParamList, 'CourseMap'>;
 type Route = RouteProp<RootStackParamList, 'CourseMap'>;
 
@@ -29,7 +28,6 @@ export default function CourseMapScreen() {
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [unlockedIds, setUnlockedIds] = useState<string[]>([]);
   const [currentSpotIndex, setCurrentSpotIndex] = useState(0);
-  const mapRef = useRef<MapView>(null);
 
   useEffect(() => {
     (async () => {
@@ -123,28 +121,17 @@ export default function CourseMapScreen() {
         </View>
       </View>
 
-      <MapView
-        ref={mapRef}
-        style={styles.map}
-        initialRegion={{
-          latitude: courseSpots[0]?.latitude || 37.517,
-          longitude: courseSpots[0]?.longitude || 126.895,
-          latitudeDelta: 0.02,
-          longitudeDelta: 0.02,
-        }}
-        showsUserLocation
-        followsUserLocation
-      >
-        {courseSpots.map((spot, idx) => (
-          <Marker
-            key={spot.id}
-            coordinate={{ latitude: spot.latitude, longitude: spot.longitude }}
-            title={spot.title}
-            description={unlockedIds.includes(spot.id) ? '✅ 방문 완료' : '🔒 방문 전'}
-            pinColor={unlockedIds.includes(spot.id) ? '#22c55e' : idx === currentSpotIndex ? '#f59e0b' : '#64748b'}
-          />
-        ))}
-      </MapView>
+      <MapViewWrapper
+        spots={courseSpots.map((spot, idx) => ({
+          id: spot.id,
+          title: spot.title,
+          latitude: spot.latitude,
+          longitude: spot.longitude,
+          unlocked: unlockedIds.includes(spot.id),
+          isNext: idx === currentSpotIndex,
+        }))}
+        currentLocation={location ? { latitude: location.coords.latitude, longitude: location.coords.longitude } : null}
+      />
 
       <View style={styles.bottomCard}>
         <View style={styles.spotInfo}>
