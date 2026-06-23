@@ -10,6 +10,7 @@
     "expo": "~56.0.12",
     "expo-haptics": "~56.0.3",
     "expo-image-picker": "~56.0.18",
+    "expo-linear-gradient": "~56.0.4",
     "expo-location": "~56.0.18",
     "expo-sensors": "~56.0.6",
     "expo-status-bar": "~56.0.4",
